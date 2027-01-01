@@ -1,16 +1,19 @@
-import { AgentRuntimeStatus, NetworkMode } from '@aws-sdk/client-bedrock-agentcore-control';
+import { NetworkMode } from '@aws-sdk/client-bedrock-agentcore-control';
 import { describe, expect, test } from 'vitest';
-import { buildCommand, isStatusFailed, toNetworkMode } from '../src/commands';
+import { buildGetCommand, buildUpdateCommand, toNetworkMode } from '../src/commands';
 
-describe('buildCommand', () => {
+describe('buildUpdateCommand', () => {
   test('maps input fields to the command', () => {
-    const command = buildCommand({
+    const command = buildUpdateCommand({
       runtimeId: 'runtime123467789',
       roleArn: 'arn:aws:iam::12345678910:role/agent-role',
       containerUri: '123456789100.dkr.ecr.us-west-2.amazonaws.com/agentcore-deploy:v1.0.0',
       networkMode: 'PUBLIC',
       securityGroups: [],
       subnets: [],
+      waitForCompletion: true,
+      waitTimeoutMinutes: 5,
+      pollIntervalSeconds: 30,
     });
 
     expect(command.input).toEqual({
@@ -27,13 +30,16 @@ describe('buildCommand', () => {
     });
   });
   test('maps VPC network input fields to the command', () => {
-    const command = buildCommand({
+    const command = buildUpdateCommand({
       runtimeId: 'runtime123467789',
       roleArn: 'arn:aws:iam::12345678910:role/agent-role',
       containerUri: '123456789100.dkr.ecr.us-west-2.amazonaws.com/agentcore-deploy:v1.0.0',
       networkMode: 'VPC',
       securityGroups: ['sg-123'],
       subnets: ['subnet-a'],
+      waitForCompletion: false,
+      waitTimeoutMinutes: 0,
+      pollIntervalSeconds: 0,
     });
 
     expect(command.input).toEqual({
@@ -64,13 +70,47 @@ describe('toNetworkMode', () => {
   });
 });
 
-describe('isStatusFailed', () => {
-  test.each([
-    [AgentRuntimeStatus.UPDATING, false],
-    [AgentRuntimeStatus.UPDATE_FAILED, true],
-    [AgentRuntimeStatus.DELETING, true],
-    [undefined, true],
-  ])('check agentcore runtime status(%s) === (s%)', (status, expected) => {
-    expect(isStatusFailed(status as AgentRuntimeStatus)).toBe(expected);
+describe('buildGetCommand', () => {
+  test('builds GetAgentRuntimeCommand with version', () => {
+    const input = {
+      runtimeId: 'runtime123467789',
+      roleArn: 'arn:aws:iam::12345678910:role/agent-role',
+      containerUri: '123456789100.dkr.ecr.us-west-2.amazonaws.com/agentcore-deploy:v1.0.0',
+      networkMode: 'PUBLIC',
+      securityGroups: [],
+      subnets: [],
+      waitForCompletion: true,
+      waitTimeoutMinutes: 5,
+      pollIntervalSeconds: 30,
+    };
+    const agentRuntimeVersion = 'v1.0.0';
+
+    const command = buildGetCommand(input, agentRuntimeVersion);
+
+    expect(command.input).toEqual({
+      agentRuntimeId: 'runtime123467789',
+      agentRuntimeVersion: 'v1.0.0',
+    });
+  });
+
+  test('builds GetAgentRuntimeCommand without version', () => {
+    const input = {
+      runtimeId: 'runtime123467789',
+      roleArn: 'arn:aws:iam::12345678910:role/agent-role',
+      containerUri: '123456789100.dkr.ecr.us-west-2.amazonaws.com/agentcore-deploy:v1.0.0',
+      networkMode: 'PUBLIC',
+      securityGroups: [],
+      subnets: [],
+      waitForCompletion: true,
+      waitTimeoutMinutes: 5,
+      pollIntervalSeconds: 30,
+    };
+    const agentRuntimeVersion = undefined;
+
+    const command = buildGetCommand(input, agentRuntimeVersion);
+
+    expect(command.input).toEqual({
+      agentRuntimeId: 'runtime123467789',
+    });
   });
 });

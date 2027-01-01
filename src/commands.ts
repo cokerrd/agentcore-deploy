@@ -1,4 +1,8 @@
-import { AgentRuntimeStatus, NetworkMode, UpdateAgentRuntimeCommand } from '@aws-sdk/client-bedrock-agentcore-control';
+import {
+  GetAgentRuntimeCommand,
+  NetworkMode,
+  UpdateAgentRuntimeCommand,
+} from '@aws-sdk/client-bedrock-agentcore-control';
 import type { actionInputs } from './helpers';
 
 /**
@@ -18,7 +22,7 @@ export function toNetworkMode(value: string): NetworkMode {
   }
 }
 
-export function buildCommand(input: actionInputs): UpdateAgentRuntimeCommand {
+export function buildUpdateCommand(input: actionInputs): UpdateAgentRuntimeCommand {
   const networkMode = toNetworkMode(input.networkMode);
 
   const networkConfiguration =
@@ -46,8 +50,12 @@ export function buildCommand(input: actionInputs): UpdateAgentRuntimeCommand {
   });
 }
 
-//AgentRuntimeStatus can also return undefined
-export function isStatusFailed(status: AgentRuntimeStatus | undefined): boolean {
-  if (status === undefined) return true;
-  return status === AgentRuntimeStatus.UPDATE_FAILED || status === AgentRuntimeStatus.DELETING;
+export function buildGetCommand(input: actionInputs, agentRuntimeVersion: string | undefined): GetAgentRuntimeCommand {
+  if (agentRuntimeVersion === undefined) {
+    return new GetAgentRuntimeCommand({ agentRuntimeId: input.runtimeId });
+  }
+  return new GetAgentRuntimeCommand({
+    agentRuntimeId: input.runtimeId,
+    agentRuntimeVersion: agentRuntimeVersion,
+  });
 }
