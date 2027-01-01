@@ -1,6 +1,7 @@
 import * as core from '@actions/core';
 import { BedrockAgentCoreControlClient } from '@aws-sdk/client-bedrock-agentcore-control';
-import { buildCommand, isStatusFailed } from './commands';
+import { buildUpdateCommand } from './commands';
+import { isStatusFailed, waitForRuntime } from './deployment';
 import { type actionInputs, errorMessage, validateInput } from './helpers';
 
 export async function run(): Promise<void> {
@@ -18,6 +19,9 @@ export async function run(): Promise<void> {
         .getInput('subnets')
         .split(',')
         .filter((x) => x !== ''),
+      waitForCompletion: core.getBooleanInput('wait-for-completion'),
+      waitTimeoutMinutes: Number(core.getInput('wait-timeout-minutes')),
+      pollIntervalSeconds: Number(core.getInput('poll-interval-seconds')),
     };
 
     validateInput(input);
@@ -28,15 +32,23 @@ export async function run(): Promise<void> {
     const client = new BedrockAgentCoreControlClient();
 
     core.info(`Updating AgentCore Runtime: ${input.runtimeId}`);
-    const response = await client.send(buildCommand(input));
+    const response = await client.send(buildUpdateCommand(input));
 
     core.setOutput('runtime-version', response.agentRuntimeVersion);
-    core.setOutput('status', response.status);
 
-    if (isStatusFailed(response.status)) {
-      core.setFailed(`AgentCore Runtime ${input.runtimeId} is in a failed state: ${response.status}`);
+    if (!input.waitForCompletion) {
+      core.setOutput('status', response.status);
+      if (isStatusFailed(response.status)) {
+        core.setFailed(`AgentCore Runtime ${input.runtimeId} is in a failed state: ${response.status}`);
+        return;
+      }
+      core.info('Agent Updating; not waiting for completion...');
       return;
     }
+    const finalStatus = await waitForRuntime(client, input, response.agentRuntimeVersion);
+
+    core.info(`Runtime version: ${response.agentRuntimeVersion}, status: ${finalStatus}`);
+
     core.info('Agent successfully deployed');
   } catch (error) {
     core.setFailed(errorMessage(error));

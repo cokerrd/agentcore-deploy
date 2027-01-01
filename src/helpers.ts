@@ -5,6 +5,9 @@ export interface actionInputs {
   networkMode: string;
   securityGroups: string[];
   subnets: string[];
+  waitForCompletion: boolean;
+  waitTimeoutMinutes: number;
+  pollIntervalSeconds: number;
 }
 
 export function validateInput(inputs: actionInputs) {
@@ -41,6 +44,18 @@ export function validateInput(inputs: actionInputs) {
     errors.push(
       `Invalid "network-mode": "${inputs.networkMode}". ${inputs.networkMode} network-mode requires "security-groups" and "subnets" to be set`,
     );
+  }
+
+  //validate waitTimeout and pollInterval are positive numbers
+  const isPositiveNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+  if (inputs.waitForCompletion) {
+    if (!isPositiveNumber(inputs.waitTimeoutMinutes)) {
+      errors.push('Invalid "wait-timeout-minutes": Expected a positive number.');
+    }
+    if (!isPositiveNumber(inputs.pollIntervalSeconds)) {
+      errors.push('Invalid "poll-interval-seconds": Expected a positive number.');
+    }
   }
 
   if (errors.length > 0) {

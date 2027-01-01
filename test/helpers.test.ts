@@ -8,6 +8,9 @@ const validInput: actionInputs = {
   networkMode: 'PUBLIC',
   securityGroups: [],
   subnets: [],
+  waitForCompletion: true,
+  waitTimeoutMinutes: 5,
+  pollIntervalSeconds: 30,
 };
 
 const makeInput = (overrides: Partial<actionInputs> = {}): actionInputs => ({
@@ -38,6 +41,16 @@ describe('validateInput', () => {
   test('rejects invalid VPC network-mode', () => {
     const input = makeInput({ networkMode: 'VPC' });
     expect(() => validateInput(input)).toThrow(/Invalid "network-mode":/);
+  });
+
+  test('rejects invalid wait-timeout-minutes', () => {
+    const input = makeInput({ waitTimeoutMinutes: -1 });
+    expect(() => validateInput(input)).toThrow(/Invalid "wait-timeout-minutes":/);
+  });
+
+  test('rejects invalid poll-interval-seconds', () => {
+    const input = makeInput({ pollIntervalSeconds: -30 });
+    expect(() => validateInput(input)).toThrow(/Invalid "poll-interval-seconds":/);
   });
 
   test('reports all validation errors together', () => {

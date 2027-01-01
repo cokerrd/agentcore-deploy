@@ -24,6 +24,18 @@ inputs:
   subnets:
     description: 'Comma-separated list of subnet IDs for VPC network mode.'
     required: false
+  wait-for-completion:
+    description: 'Wait for the runtime update to finish. Either true or false.'
+    required: false
+    default: 'true'
+  wait-timeout-minutes:
+    description: 'Maximum minutes to wait for the update to finish.'
+    required: false
+    default: '10'
+  poll-interval-seconds:
+    description: 'Seconds between runtime status checks.'
+    required: false
+    default: '30'
 outputs:
   runtime-version:
     description: 'Updated version of the deployed AgentCore runtime'
